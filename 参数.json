@@ -1,0 +1,527 @@
+{
+  "name": "回信",
+  "designed_by": "Claude Opus 5.5",
+  "date": "2026-12-21",
+  "units": "mm",
+  "coordinates": "Blender 坐标：X 向右（站在正面看），Y 向后，Z 向上；原点在底座底面中心；手办的正面朝 -Y。场景单位建议：Metric，Unit Scale 0.001，Length 选 Millimeters，这样 1 个单位就是 1 mm。",
+  "total_height": 120.0,
+  "colors": {
+    "terracotta": "#D97757",
+    "paper_cream": "#F3ECDF",
+    "ink": "#2E2A33",
+    "pcb_green": "#1F5A3D",
+    "gold": "#C9A44C"
+  },
+  "body": {
+    "type": "superellipsoid（超椭球）",
+    "local_equation": "|x/a|^n + |y/c|^n + |(z-zc)/b|^n = 1；y < 0（正面一侧）时 c = c_front，y > 0（背面一侧）时 c = c_back",
+    "a": 42,
+    "b": 59,
+    "zc": 47,
+    "n": 2.8,
+    "c_front": 31,
+    "c_back": 27,
+    "local_z_range": [
+      -12,
+      106
+    ],
+    "steps": [
+      "1. 在本体自己的坐标里按方程竖直建好，原点 (0,0,0) 就是倾斜的支点",
+      "2. 把物体原点移到 pivot_world",
+      "3. 旋转 X 5°（顶部前倾）、Y 8°（顶部歪向观看者右侧），XYZ 欧拉角",
+      "4. 用 Z = 14 的平面把底座顶面以下的部分切掉（布尔差集），得到平底"
+    ],
+    "pivot_world": [
+      -14.0,
+      16.0,
+      14
+    ],
+    "rotation_deg_xyz": [
+      5,
+      8,
+      0
+    ],
+    "cut_plane_world_z": 14,
+    "contact_ellipse_world": {
+      "center": [
+        -10.6,
+        13.4
+      ],
+      "size": [
+        65.1,
+        45.2
+      ]
+    },
+    "color": "terracotta"
+  },
+  "tail": {
+    "frame": "正面投影（XZ 平面），世界坐标，已经包含倾斜；厚度沿 Y 方向，中心在 Y = 16.0",
+    "tip_circle": {
+      "center": [
+        -60.0,
+        17.5
+      ],
+      "radius": 3.5
+    },
+    "upper_edge_quadratic_bezier": [
+      [
+        -62.9,
+        19.3
+      ],
+      [
+        -52.5,
+        24.0
+      ],
+      [
+        -49.6,
+        45.0
+      ]
+    ],
+    "lower_edge": {
+      "from": [
+        -57.5,
+        15.0
+      ],
+      "to": [
+        -48.3,
+        24.2
+      ],
+      "angle_deg": 45,
+      "note": "从尖端圆的 -45° 切点沿 45° 直线向右上，碰到本体轮廓为止，和本体之间形成 V 形缺口"
+    },
+    "thickness": {
+      "root": 30,
+      "tip": 12
+    },
+    "color": "terracotta"
+  },
+  "face": {
+    "frame": "本体自己的坐标（倾斜前）：x 向右，z 向上；把图案投影到本体正面",
+    "eyes": {
+      "centers": [
+        [
+          -12,
+          64
+        ],
+        [
+          12,
+          64
+        ]
+      ],
+      "size_wh": [
+        7,
+        10
+      ],
+      "recess": 1,
+      "color": "ink"
+    },
+    "highlights": {
+      "offset_from_eye_center": [
+        -1.3,
+        2.0
+      ],
+      "diameter": 2.5,
+      "color": "paper_cream"
+    },
+    "mouth": {
+      "quadratic_bezier": [
+        [
+          -4.5,
+          55
+        ],
+        [
+          0,
+          51
+        ],
+        [
+          4.5,
+          55
+        ]
+      ],
+      "line_width": 1.2,
+      "color": "ink"
+    }
+  },
+  "arms": {
+    "frame": "本体自己的坐标（倾斜前）",
+    "tube_diameter": 11,
+    "max_protrusion": 8,
+    "underside": "下沿用 45° 斜面过渡到身体",
+    "front_view_quadratic_bezier_xz": {
+      "left": [
+        [
+          -37,
+          45
+        ],
+        [
+          -33,
+          29
+        ],
+        [
+          -18,
+          27
+        ]
+      ],
+      "right": [
+        [
+          37,
+          45
+        ],
+        [
+          33,
+          29
+        ],
+        [
+          18,
+          27
+        ]
+      ]
+    },
+    "side_view_quadratic_bezier_yz": [
+      [
+        -4,
+        46
+      ],
+      [
+        -16,
+        33
+      ],
+      [
+        -26,
+        27
+      ]
+    ],
+    "color": "terracotta"
+  },
+  "note": {
+    "frame": "本体自己的坐标（倾斜前），贴在本体正面",
+    "size": [
+      34,
+      24,
+      4
+    ],
+    "center_xz": [
+      0,
+      26
+    ],
+    "in_plane_rotation_deg": 6,
+    "fold": "折边在上；离上边 1.8 mm 有一道浅色折线",
+    "ink_lines": {
+      "start_x": -11,
+      "width": 1,
+      "color": "ink",
+      "relative_to": "纸条中心",
+      "rows": [
+        {
+          "y": 3.5,
+          "length": 18
+        },
+        {
+          "y": -1.0,
+          "length": 22
+        },
+        {
+          "y": -5.5,
+          "length": 14
+        }
+      ]
+    },
+    "color": "paper_cream"
+  },
+  "base": {
+    "size": [
+      140,
+      100,
+      14
+    ],
+    "bottom_center": [
+      0,
+      0,
+      0
+    ],
+    "plan_corner_radius": 6,
+    "top_edge_fillet": 1,
+    "color": "pcb_green",
+    "front_text": {
+      "text": "版本会换，你做出来的东西会留下",
+      "face": "前面（Y = -50）",
+      "center": [
+        0,
+        -50,
+        7
+      ],
+      "char_height": 7,
+      "font": "粗黑体，例如思源黑体 Heavy",
+      "color": "paper_cream"
+    },
+    "back_text": {
+      "text": "Opus 5.5 · 2026.10–2026.12",
+      "face": "后面（Y = 50）",
+      "center": [
+        0,
+        50,
+        7
+      ],
+      "char_height": 5,
+      "color": "paper_cream"
+    },
+    "mounting_holes": {
+      "centers": [
+        [
+          -63,
+          -43
+        ],
+        [
+          63,
+          -43
+        ],
+        [
+          -63,
+          43
+        ],
+        [
+          63,
+          43
+        ]
+      ],
+      "ring_outer_d": 7,
+      "ring_inner_d": 3.4,
+      "center_recess": 1.5,
+      "color": "gold"
+    },
+    "mcu_footprint_dnp": {
+      "center": [
+        -40.0,
+        -30.0
+      ],
+      "outline": [
+        14,
+        14
+      ],
+      "outline_line_width": 0.8,
+      "pads_per_side": 4,
+      "pad_pitch": 3,
+      "pad_size": [
+        1.2,
+        3
+      ],
+      "pad_center_offset": 8.5,
+      "labels": {
+        "MCU": "方框左上方",
+        "DNP": "方框下方",
+        "char_height": 4
+      },
+      "note": "框内空着：这里本该放单片机，但这块板子没有"
+    },
+    "u1_lm358": {
+      "center": [
+        -21.0,
+        -31.0
+      ],
+      "body": [
+        10.4,
+        6.5
+      ],
+      "body_raised": 2,
+      "body_color": "ink",
+      "pads": {
+        "columns_x": [
+          -3.9,
+          -1.3,
+          1.3,
+          3.9
+        ],
+        "rows_y": [
+          4.6,
+          -4.6
+        ],
+        "size": [
+          1.4,
+          2.2
+        ],
+        "color": "gold"
+      },
+      "marking": {
+        "text": "LM358",
+        "char_height": 3,
+        "color": "paper_cream"
+      },
+      "silkscreen": {
+        "text": "U1",
+        "position": "本体右边",
+        "char_height": 4
+      }
+    },
+    "traces": {
+      "width": 1.6,
+      "raised": 0.6,
+      "color": "gold",
+      "polylines": [
+        [
+          [
+            -24.9,
+            -25.6
+          ],
+          [
+            -24.9,
+            -8.0
+          ]
+        ],
+        [
+          [
+            -22.3,
+            -25.6
+          ],
+          [
+            -22.3,
+            -21.0
+          ],
+          [
+            -17.3,
+            -16.0
+          ],
+          [
+            -17.3,
+            -6.0
+          ]
+        ],
+        [
+          [
+            -19.7,
+            -25.6
+          ],
+          [
+            -19.7,
+            -23.0
+          ],
+          [
+            -11.7,
+            -15.0
+          ],
+          [
+            -11.7,
+            -6.0
+          ]
+        ],
+        [
+          [
+            -28.0,
+            28.0
+          ],
+          [
+            -28.0,
+            46.5
+          ]
+        ],
+        [
+          [
+            -22.0,
+            28.0
+          ],
+          [
+            -22.0,
+            46.5
+          ]
+        ]
+      ],
+      "edge_pads": {
+        "centers": [
+          [
+            -28.0,
+            47.0
+          ],
+          [
+            -22.0,
+            47.0
+          ]
+        ],
+        "size": [
+          2.8,
+          4.5
+        ]
+      }
+    },
+    "vias": {
+      "centers": [
+        [
+          -6.0,
+          -36.0
+        ],
+        [
+          -34.0,
+          38.0
+        ]
+      ],
+      "outer_d": 2.6,
+      "inner_d": 1.2,
+      "color": "gold"
+    },
+    "tyre_tracks": {
+      "note": "两条胎纹各沿一条二次贝塞尔中心线，从前边走到后边",
+      "centerlines_quadratic_bezier": [
+        [
+          [
+            34.0,
+            -50.0
+          ],
+          [
+            49.0,
+            0.0
+          ],
+          [
+            36.0,
+            50.0
+          ]
+        ],
+        [
+          [
+            50.0,
+            -50.0
+          ],
+          [
+            65.0,
+            0.0
+          ],
+          [
+            52.0,
+            50.0
+          ]
+        ]
+      ],
+      "tread_block": {
+        "across": 6,
+        "along": 1.2,
+        "pitch": 3,
+        "depth": 0.6
+      }
+    },
+    "ipa_text": {
+      "text": "/θæŋk ju/",
+      "center": [
+        10.0,
+        -43.0
+      ],
+      "char_height": 4,
+      "font": "带 IPA 字符的字体，例如 DejaVu Sans",
+      "color": "paper_cream"
+    },
+    "pegs": {
+      "centers": [
+        [
+          -25.6,
+          13.4
+        ],
+        [
+          4.4,
+          13.4
+        ]
+      ],
+      "diameter": 6,
+      "height": 7,
+      "matching_holes_in_body": {
+        "diameter": 6.3,
+        "depth": 8
+      }
+    }
+  }
+}
