@@ -2,6 +2,7 @@
 
     blender -b -P build_figure.py                 # or: python build_figure.py, with the bpy package
     blender -b -P build_figure.py -- --voxel 1    # quick, coarse version
+    blender -b -P build_figure.py -- --preview    # also render the pictures in 预览图/ (slow without a graphics card)
 
 Needs Blender 4.5 or newer (Manifold boolean solver) and nothing else. Writes, next to 源文件/:
     Blender/回信.blend             the model, one object per colour, with 5.5's drawings as reference images
@@ -771,6 +772,106 @@ def reference_images(collection):
         collection.objects.link(empty)
 
 
+# ================================================================ studio
+VIEWS = {                         # name: (camera position, point it looks at, focal length, how far the bubble is lifted)
+    "主图": ((-190, -420, 250), (-2, -3, 53), 88, 0),
+    "正面": ((0, -520, 110), (0, 0, 56), 102, 0),
+    "背面": ((210, 420, 300), (1, 0, 50), 92, 0),
+    "分件": ((-190, -430, 250), (-2, 0, 74), 70, 48),
+    "底座": ((-60, -270, 300), (2, -5, 9), 77, None),        # without the bubble
+}
+
+
+def aim(obj, position, target):
+    obj.location = position
+    obj.rotation_euler = (Vector(target) - Vector(position)).to_track_quat("-Z", "Y").to_euler()
+
+
+def studio(scene):
+    """Backdrop, soft lights and a camera, so that F12 gives a finished picture."""
+    col = bpy.data.collections.new("摄影棚")
+    scene.collection.children.link(col)
+
+    a = np.linspace(0, math.pi / 2, 24)
+    profile = np.array([(-1500, 0), *np.column_stack([500 + 400 * np.sin(a), 400 - 400 * np.cos(a)]), (900, 1600)])
+    n = len(profile)
+    verts = [(x, y, z) for x in (-2000, 2000) for y, z in profile]
+    sweep = new_object("背景", verts, [(i, i + n, i + n + 1, i + 1) for i in range(n - 1)])
+    sweep.data.shade_smooth()
+    paper = bpy.data.materials.new("背景纸")
+    if not paper.node_tree:
+        paper.use_nodes = True
+    bsdf = next(m for m in paper.node_tree.nodes if m.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = srgb("#E8E0D2")
+    bsdf.inputs["Roughness"].default_value = 0.95
+    sweep.data.materials.append(paper)
+    scene.collection.objects.unlink(sweep)
+    col.objects.link(sweep)
+
+    for name, position, target, size, power, colour in (
+            ("主光", (-760, -640, 860), (0, 0, 50), 420, 1.2e7, (1.0, 0.975, 0.94)),
+            ("补光", (900, -600, 420), (0, 0, 50), 700, 1.5e6, (0.95, 0.975, 1.0)),
+            ("轮廓光", (420, 620, 560), (0, 0, 60), 420, 3.0e6, (1.0, 0.98, 0.95)),
+            ("背景光", (0, 250, 1100), (0, 900, 300), 900, 5.0e6, (1.0, 0.98, 0.95))):
+        light = bpy.data.lights.new(name, "AREA")
+        light.size, light.energy, light.color = size, power, colour
+        obj = bpy.data.objects.new(name, light)
+        aim(obj, position, target)
+        col.objects.link(obj)
+
+    world = bpy.data.worlds.new("环境光")
+    if not world.node_tree:
+        world.use_nodes = True
+    sky = next(m for m in world.node_tree.nodes if m.type == "BACKGROUND")
+    sky.inputs["Color"].default_value, sky.inputs["Strength"].default_value = (1.0, 0.98, 0.96, 1), 0.32
+    scene.world = world
+
+    lens = bpy.data.cameras.new("相机")
+    lens.clip_start, lens.clip_end = 10, 10000
+    camera = bpy.data.objects.new("相机", lens)
+    col.objects.link(camera)
+    scene.camera = camera
+    position, target, lens.lens, _ = VIEWS["主图"]
+    aim(camera, position, target)
+
+    render = scene.render
+    render.engine = "CYCLES"
+    render.resolution_x = render.resolution_y = 1600
+    render.image_settings.file_format, render.image_settings.quality = "JPEG", 93
+    scene.cycles.samples, scene.cycles.use_denoising = 96, True
+    scene.view_settings.view_transform = "Khronos PBR Neutral"        # keeps the filament colours as they are
+
+
+def set_viewports():
+    """What the file shows when it is opened: the figure in its colours, close enough to orbit around."""
+    layers = bpy.context.view_layer.layer_collection.children
+    layers["参考图（5.5 的三视图）"].hide_viewport = True
+    layers["摄影棚"].hide_viewport = True                  # still there for F12
+    position, target = Vector((-190, -420, 250)), Vector((0, 0, 55))
+    for screen in bpy.data.screens:
+        for space in (area.spaces.active for area in screen.areas if area.type == "VIEW_3D"):
+            space.clip_start, space.clip_end = 1, 10000
+            space.shading.color_type = "MATERIAL"
+            space.overlay.grid_scale = 10
+            space.region_3d.view_perspective = "PERSP"
+            space.region_3d.view_location = target
+            space.region_3d.view_rotation = (target - position).to_track_quat("-Z", "Y")
+            space.region_3d.view_distance = 280
+
+
+def preview(scene, folder, names=VIEWS):
+    folder.mkdir(parents=True, exist_ok=True)
+    bubble = bpy.data.collections["本体"]
+    for name in names:
+        position, target, scene.camera.data.lens, lift = VIEWS[name]
+        aim(scene.camera, position, target)
+        bubble.hide_render = lift is None
+        for obj in bubble.objects:
+            obj.location.z = lift or 0
+        scene.render.filepath = str(folder / f"{name}.jpg")
+        bpy.ops.render.render(write_still=True)
+
+
 # ================================================================ export
 def triangles(obj):
     mesh = obj.data
@@ -795,36 +896,41 @@ def write_stl(path, v, t):
         f.write(b"huixin".ljust(80, b"\0") + struct.pack("<I", len(t)) + rec.tobytes())
 
 
-def write_3mf(path, title, parts):
-    """One object made of one part per colour.
+def write_3mf(path, title, parts, settings):
+    """A Bambu Studio project: one object made of one part per colour, each with its filament number.
 
-    The colours are stored twice: as standard 3MF base materials, and as filament numbers in the side file that Bambu
-    Studio and OrcaSlicer read. The file does not claim to come from either of them: they would then expect printer
-    and filament presets in it, and replace the ones the user has chosen.
+    Bambu Studio only reads filament numbers from its own project files, and a project needs a full set of printer,
+    process and filament settings. Those in 源文件/切片设置/ were saved by Bambu Studio 2.9 (A1, 0.4 mm nozzle, 0.16 mm
+    layers, one PLA Matte per colour). OrcaSlicer opens the same file.
     """
+    settings = json.loads(settings.read_text(encoding="utf-8"))
+    if settings["filament_colour"] != [COLOURS[k][1].upper() for k, _, _ in parts]:
+        raise RuntimeError(f"{title}: the slicer settings list other colours")
+    version = settings["version"]
+    bed = np.array([[float(c) for c in corner.split("x")] for corner in settings["printable_area"]])
+    middle = "%g %g" % tuple((bed.min(0) + bed.max(0)) / 2)
     lo = np.min([v.min(0) for _, v, _ in parts], 0)
     hi = np.max([v.max(0) for _, v, _ in parts], 0)
     shift = np.array([-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]])
-    materials = "".join(f'<base name="{COLOURS[k][0]}" displaycolor="{COLOURS[k][1]}FF"/>' for k, _, _ in parts)
-    objects, components, settings = [], [], []
+    objects, components, config = [], [], []
     for i, (key, v, t) in enumerate(parts, 1):
         vs = "".join('<vertex x="%.4f" y="%.4f" z="%.4f"/>' % tuple(p) for p in v + shift)
         ts = "".join('<triangle v1="%d" v2="%d" v3="%d"/>' % tuple(f) for f in t)
-        objects.append(f'<object id="{i}" type="model" pid="100" pindex="{i - 1}" name="{COLOURS[key][0]}">'
+        objects.append(f'<object id="{i}" type="model" name="{COLOURS[key][0]}">'
                        f'<mesh><vertices>{vs}</vertices><triangles>{ts}</triangles></mesh></object>')
         components.append(f'<component objectid="{i}"/>')
-        settings.append(f'<part id="{i}" subtype="normal_part"><metadata key="name" value="{COLOURS[key][0]}"/>'
-                        f'<metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>'
-                        f'<metadata key="extruder" value="{i}"/></part>')
+        config.append(f'<part id="{i}" subtype="normal_part"><metadata key="name" value="{COLOURS[key][0]}"/>'
+                      f'<metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>'
+                      f'<metadata key="extruder" value="{i}"/></part>')
     top = len(parts) + 1
     model = (f'<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="zh-CN" '
-             f'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-             f'<metadata name="Application">Blender</metadata><metadata name="Title">{title}</metadata>'
-             f'<resources><basematerials id="100">{materials}</basematerials>{"".join(objects)}'
+             f'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">'
+             f'<metadata name="Application">BambuStudio-{version}</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>'
+             f'<metadata name="Title">{title}</metadata><resources>{"".join(objects)}'
              f'<object id="{top}" type="model" name="{title}"><components>{"".join(components)}</components></object></resources>'
-             f'<build><item objectid="{top}" transform="1 0 0 0 1 0 0 0 1 90 90 0" printable="1"/></build></model>')
+             f'<build><item objectid="{top}" transform="1 0 0 0 1 0 0 0 1 {middle} 0" printable="1"/></build></model>')
     config = (f'<?xml version="1.0" encoding="UTF-8"?>\n<config><object id="{top}"><metadata key="name" value="{title}"/>'
-              f'<metadata key="extruder" value="1"/>{"".join(settings)}</object>'
+              f'<metadata key="extruder" value="1"/>{"".join(config)}</object>'
               f'<plate><metadata key="plater_id" value="1"/><metadata key="plater_name" value=""/><metadata key="locked" value="false"/>'
               f'<model_instance><metadata key="object_id" value="{top}"/><metadata key="instance_id" value="0"/>'
               f'<metadata key="identify_id" value="1"/></model_instance></plate></config>')
@@ -837,6 +943,7 @@ def write_3mf(path, title, parts):
                        '<Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
         "3D/3dmodel.model": model,
         "Metadata/model_settings.config": config,
+        "Metadata/project_settings.config": json.dumps(settings, ensure_ascii=False, indent=4),
     }
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, text in files.items():
@@ -848,6 +955,7 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ([] if bpy.app.background and "blender" in sys.argv[0].lower() else sys.argv[1:])
     ap = argparse.ArgumentParser()
     ap.add_argument("--voxel", type=float, default=0.5, help="grid size of the bubble in mm")
+    ap.add_argument("--preview", action="store_true", help="render the pictures in 预览图/ as well")
     ap.add_argument("--out", type=Path, default=ROOT)
     args = ap.parse_args(argv)
 
@@ -880,14 +988,19 @@ def main():
             parts.append((key, v, t))
             write_stl(printed / "STL" / f"{piece}-{COLOURS[key][0]}.stl", v, t)
             shade(obj, fig if key == "terracotta" else None)
-        write_3mf(printed / f"回信-{piece}-{len(parts)}色.3mf", f"回信 {piece}", parts)
+        write_3mf(printed / f"回信-{piece}-{len(parts)}色.3mf", f"回信 {piece}", parts, HERE / "切片设置" / f"{piece}.json")
         print(piece, {COLOURS[k][0]: len(t) for k, _, t in parts}, "triangles", flush=True)
 
     refs = bpy.data.collections.new("参考图（5.5 的三视图）")
     scene.collection.children.link(refs)
     reference_images(refs)
-    bpy.context.view_layer.layer_collection.children[refs.name].hide_viewport = True
-    bpy.ops.wm.save_as_mainfile(filepath=str(args.out / "Blender" / "回信.blend"), compress=True)
+    studio(scene)
+    set_viewports()
+    blend = (args.out / "Blender" / "回信.blend").resolve()
+    blend.unlink(missing_ok=True)                         # or Blender keeps the old one as 回信.blend1
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend), compress=True)
+    if args.preview:
+        preview(scene, args.out.resolve() / "预览图")
 
 
 if __name__ == "__main__":
