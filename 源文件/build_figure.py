@@ -901,7 +901,9 @@ def write_3mf(path, title, parts, settings):
 
     Bambu Studio only reads filament numbers from its own project files, and a project needs a full set of printer,
     process and filament settings. Those in 源文件/切片设置/ were saved by Bambu Studio 2.9 (A1, 0.4 mm nozzle, 0.16 mm
-    layers, one PLA Matte per colour). OrcaSlicer opens the same file.
+    layers, one PLA Matte per colour), then edited in two places: the prime tower stands further from the edge of the
+    plate, and raft_first_layer_expansion is left out, because OrcaSlicer reports Bambu Studio's -1 as an error.
+    OrcaSlicer opens the same file.
     """
     settings = json.loads(settings.read_text(encoding="utf-8"))
     if settings["filament_colour"] != [COLOURS[k][1].upper() for k, _, _ in parts]:
